@@ -16,6 +16,8 @@ library(pairwiseAdonis)
 library(patchwork)
 library(rstatix)
 library(ComplexUpset)
+library(cowplot)
+
 ```
 
 #Load functions
@@ -85,8 +87,7 @@ alpha.diversity <- function(df){
   alpha.div_ <- data.frame(Richness=colSums((df > 0)*1),
                            shannon_index = vegan::diversity(t(df), index = "shannon"),
                            simpsons_index = vegan::diversity(t(df), index = "simpson"),
-                           inverse_simpsons_index = 1 / vegan::diversity(t(df), index = "simpson"),
-                           pielous_evenness = vegan::diversity(t(df), index = "simpson") / log(colSums((df > 0)*1)))
+                           inverse_simpsons_index = 1 / vegan::diversity(t(df), index = "simpson"))
   return(alpha.div_)
 }
 
@@ -233,9 +234,10 @@ combine.meta.d.order <- meta.mod(combine.metat.data.filter,combine.dist)
 
 Variables for all of the figures
 ```{r}
-text.size=18
-point.size = 9
-alpha = 0.9
+point.size = 2
+alpha      = 0.9
+text.size  = 8
+label.size = 10
 
 ```
 
@@ -261,8 +263,6 @@ edna.m.data <- merge(edna.metadata,edna.alpha.df,by.x="row.names",by.y="row.name
 
 ## Alpha diversity metat and virome
 ```{r}
-text.size = 18
-point.size = 4.5
 
 #Merge metadata dfs
 df_ <- virome.m.data %>%
@@ -298,12 +298,12 @@ virome.metat.richness <- alpha.div.plot(df,all.stat,x,y, shape="Phosphorus",
                                         jitter.width = 0.55,
                                          fill,fill,xlab,ylab,"Treatments",
                                         stat.step = 0,
-                                        jitter.size = point.size,
-                                        box.line.size = 0.8,
+                                        jitter.size = 1.2,
+                                        box.line.size = 0.4,
                                         text.size = text.size,
-                                        stat.size = 8,
+                                        stat.size = 3,
                                         jitter.alpha = 0.5)+ 
-  scale_y_continuous(breaks = seq(0, 15000, 2500), limits = c(0, 15000))
+  scale_y_continuous(breaks = seq(0, 15000, 5000), limits = c(0, 15000))
 
 
 virome.metat.richness+
@@ -374,12 +374,10 @@ metat.virome.sums <- virome.votu.table.sum %>%
   as.data.frame() %>% 
   mutate(across(everything(), ~ replace_na(., 0)))
 
-font.size=8
-text.size = 10
 
 metat.virome.upset <- upset(metat.virome.sums,names(metat.virome.sums),width_ratio=0.2,min_size=20,
                 name = NULL,
-                themes=upset_default_themes(text=element_text(size=16)),
+                themes=upset_default_themes(text=element_text(size=text.size)),
                 base_annotations=list(
                   'Intersection size'=intersection_size(
                     text_mapping=aes(label=paste0(!!get_size_mode('distinct'),"\n","(",!!upset_text_percentage(digits = 1, sep = ""),")")),
@@ -387,7 +385,7 @@ metat.virome.upset <- upset(metat.virome.sums,names(metat.virome.sums),width_rat
                       on_background="black"
                       ),
                     bar_number_threshold=1,
-                    text=list(size = text.size*0.35,
+                    text=list(size = 2.2,
                       vjust=-0.1,
                       angle=0
                       )
@@ -410,8 +408,8 @@ metat.virome.upset <- upset(metat.virome.sums,names(metat.virome.sums),width_rat
                 matrix=intersection_matrix(
                   geom=geom_point(
                     shape= 'circle filled',
-                    size=3,
-                    stroke=0.45
+                    size=1.6,
+                    stroke=0.3
                     )
                   ),
     set_sizes=(
@@ -476,12 +474,10 @@ metat.virome.sums <- virome.votu.table.sum %>%
   as.data.frame() %>% 
   mutate(across(everything(), ~ replace_na(., 0)))
 
-font.size=8
-text.size = 12
 
-metat.virome.upset <- upset(metat.virome.sums,names(metat.virome.sums),width_ratio=0.2,min_size=10,
-                name = NULL,
-                themes=upset_default_themes(text=element_text(size=16)),
+metat.virome.upset <- upset(metat.virome.sums,names(metat.virome.sums),
+                            width_ratio=0.2,min_size=10,name = NULL,
+                            themes=upset_default_themes(text=element_text(size=text.size)),
                 base_annotations=list(
                   'Intersection size'=intersection_size(
                     text_mapping=aes(label=paste0(!!get_size_mode('distinct'),"\n","(",!!upset_text_percentage(digits = 1, sep = ""),")")),
@@ -489,13 +485,13 @@ metat.virome.upset <- upset(metat.virome.sums,names(metat.virome.sums),width_rat
                       on_background="black"
                       ),
                     bar_number_threshold=1,
-                    text=list(size = text.size*0.35,
+                    text=list(size = 2.2,
                       vjust=-0.1,
                       angle=0
                       )
                     )+
                     ylab('# of vOTUs')+
-                    ylim(c(0,9500)) +
+                    scale_y_continuous(limits = c(0, 10000), expand = c(0, 0)) +
                     theme(
                       panel.grid.major = element_blank(),
                       panel.grid.minor = element_blank()
@@ -509,8 +505,8 @@ metat.virome.upset <- upset(metat.virome.sums,names(metat.virome.sums),width_rat
                 matrix=intersection_matrix(
                   geom=geom_point(
                     shape= 'circle filled',
-                    size=3,
-                    stroke=0.45
+                    size=1.6,
+                    stroke=0.3
                     )
                   ),
     set_sizes=(
@@ -548,11 +544,17 @@ all(rownames(combine.meta.d.order) == rownames(combine.axes))
 all(combine.meta.d.order$SampleID == combine.axes$SampleID)
 combine.axes <- merge(combine.meta.d.order, combine.axes, by.x = "SampleID", by.y = "SampleID")
 
-text.size = 24
-point.size = 9.5
 
 ####Combine####
-combine.pcoa <- pcoa.plots(combine.axes ,combine.eigval,shape = "Phosphorus", color = "source",point.size = point.size, text.size = text.size,color.palette = col.lnll,alpha = alpha,x.axis = 1,y.axis = 2)+
+
+combine.pcoa <- pcoa.plots(combine.axes ,combine.eigval,shape = "Phosphorus", 
+                           color = "source",
+                           point.size = 2, 
+                           text.size = text.size,
+                           color.palette = col.lnll,
+                           alpha = alpha,
+                           x.axis = 1,
+                           y.axis = 2)+
   guides(shape=guide_legend(title="Treatments"),
          color = guide_legend(title = "Virus Source")) + 
   stat_ellipse(
@@ -646,61 +648,45 @@ all.tidy <- rbind(virome.perm.tidy,metat.perm.tidy,edna.perm.tidy)
 
 all.richness <- rbind(virome.richness,metat.richness,edna.richness)
 
-collect <- ggline(data=all.richness,x="Samples",y="Species",color="Type",size=1)+
-  geom_ribbon(data=all.richness,aes(x=Samples,y=Species,ymin=Species-sd,ymax=Species+sd,fill=Type),alpha=0.2,color=NA)+
-  scale_color_manual(values= col.lnll)+
-  scale_fill_manual(values= col.lnll)+
-  ylab("Cumulative richness\n(# of vOTUs)") +
-  xlab("Sampling effort\n(# of samples)")+
-  theme(legend.position = "none")+
-  scale_y_continuous(breaks = seq(0, 17500, 2500))
+collect <- ggplot(all.richness, aes(x = Samples, y = Species,
+                                    color = Type, fill = Type, group = Type)) +
+  geom_ribbon(aes(ymin = Species - sd, ymax = Species + sd), alpha = 0.2, color = NA) +
+  geom_line(linewidth = 0.6) +
+  geom_point(size = 1) +
+  scale_color_manual(values = col.lnll) +
+  scale_fill_manual(values = col.lnll) +
+  scale_x_continuous(breaks = seq(0, 40, 10)) +
+  scale_y_continuous(breaks = seq(0, 15000, 5000)) +
+  labs(x = "Sampling effort\n(# of samples)", y = "Cumulative richness\n(# of vOTUs)") +
+  theme_pubr(base_size = text.size) +
+  theme(legend.position = "none")
 ```
 
 # Make one figure
 ```{r}
-label.size = 26
-library(cowplot)
+pcoa.legend <- get_legend(
+  combine.pcoa +
+    guides(shape = guide_legend(title = "Treatment", nrow = 1),
+           color = guide_legend(title = "Virus source", nrow = 1)) +
+    theme(legend.position = "bottom", legend.box = "horizontal",
+          legend.text  = element_text(size = text.size),
+          legend.title = element_text(size = text.size)))
 
-pcoa.legend <- combine.pcoa +
-  theme(legend.position = "right",
-        legend.direction = "horizontal",   # forces horizontal orientation
-        legend.background = element_blank(),        # Removes fill inside the legend
-    legend.box.background = element_blank(),    # Removes border around the legend
-    panel.background = element_blank() ,
-    legend.box = "horizontal") +
-  scale_color_manual(
-    values = col.lnll,
-    labels = c("eDNA","Metatranscriptome", "Virome")
-  )
+top <- plot_grid(combine.pcoa + theme(legend.position = "none"),
+                 metat.virome.upset,
+                 labels = c("A", "B"), label_size = label.size,
+                 rel_widths = c(1, 1))
 
-pcoa.legend <- get_legend(pcoa.legend)
+bottom <- plot_grid(virome.metat.richness + theme(legend.position = "none"),
+                    collect,
+                    labels = c("C", "D"), label_size = label.size,
+                    rel_widths = c(0.85, 1))
 
-pcoa.figs <- plot_grid(combine.pcoa+
-               theme(legend.position="none") )
+final.div.tb <- plot_grid(top, bottom, pcoa.legend, ncol = 1,
+                          rel_heights = c(1, 0.9, 0.1))
 
-left.fig <- plot_grid(pcoa.figs,
-                      labels = c("A"),
-                     nrow = 1,
-                     #rel_widths = c(1,0.1),
-                     label_size = label.size)
-
-bottom.right <- plot_grid(virome.metat.richness,collect,
-                      labels = c("C","D"),
-                     nrow = 1,
-                     rel_widths = c(1,1),
-                     label_size = label.size)
-
-right.figs <- plot_grid(metat.virome.upset,bottom.right,labels = c("B",NULL,"C"),
-                     nrow = 2,
-                     #rel_widths = c(1,0.7,0.1),
-                     label_size = label.size)
-
-
-final.div <- plot_grid(left.fig,right.figs,ncol = 2,rel_widths = c(1,0.85))
-
-final.div.tb <- plot_grid(final.div,pcoa.legend,nrow = 2,rel_heights = c(1,0.1))
-
-ggsave(plot=final.div.tb, "../figures/figure1.png",height=10.5,width=27)
-
-ggsave(plot=final.div.tb, "../figures/figure1.svg",height=10.5,width=27)
+ggsave(plot = final.div.tb, "../figures/figure1.pdf", width = 7.2, height = 6.5, units = "in")
+ggsave(plot = final.div.tb, "../figures/figure1.png", width = 7.2, height = 6.5, units = "in", dpi = 600)
 ```
+
+

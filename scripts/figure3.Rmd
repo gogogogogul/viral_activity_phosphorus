@@ -65,6 +65,12 @@ collapse_to_presence <- function(mat, source_name) {
 }
 ```
 
+# Global font size
+```{r}
+text.size  <- 8
+label.size <- 10
+```
+
 
 # Nucleic acid extraction methods
 
@@ -515,17 +521,18 @@ trt_cols <-col.lnll
 conc.fig.norm.edna.trt <- ggplot(normal.fig.df, aes(x = x, y = y, color = phosphorus)) +
   geom_line(data = line.df,
             aes(group = interaction(name, phosphorus), linetype = phosphorus),
-            linewidth = 1.25, alpha = 0.9) +
-  geom_errorbar(aes(ymin = ymin, ymax = ymax), width = 0.08, alpha = 0.8, show.legend = FALSE) +
-  geom_point(aes(shape = phosphorus), size = 2.6, alpha = 0.9) +
+            linewidth = 0.7, alpha = 0.9) +
+  geom_errorbar(aes(ymin = ymin, ymax = ymax), width = 0.08,
+                linewidth = 0.4, alpha = 0.8, show.legend = FALSE) +
+  geom_point(aes(shape = phosphorus), size = 1.5, alpha = 0.9) +
   geom_segment(data = star.df,                                      # bracket over each P vs no P pair
                aes(x = x - 0.1, xend = x + 0.1, y = y_label, yend = y_label),
-               inherit.aes = FALSE, linewidth = 0.4) +
+               inherit.aes = FALSE, linewidth = 0.3) +
   geom_text(data = star.df,
             aes(x = x, y = y_label, label = p.adj.signif),
-            inherit.aes = FALSE, vjust = -0.3, size = 4.5) +
+            inherit.aes = FALSE, vjust = -0.3, size = 2.8) +
     geom_text(data = letter.df, aes(x = x, y = y_letter, label = cld),
-            inherit.aes = FALSE, color = "black", size = 5) +
+            inherit.aes = FALSE, color = "black", size = 3) +
   scale_x_continuous(breaks = seq_along(x_levels), labels = x_levels) +
   # same name + breaks -> colour, shape and linetype merge into one "Treatment" legend
   scale_linetype_manual(name = "Treatment", breaks = c("No Phosphorus", "Phosphorus"),
@@ -537,7 +544,7 @@ conc.fig.norm.edna.trt <- ggplot(normal.fig.df, aes(x = x, y = y, color = phosph
   xlab("Time point (weeks)") +
   ylab("eDNA concentration (ng/g of soil)") +
   # labs(caption = "Phosphorus vs no phosphorus within each time point: two-way ANOVA contrasts, BH-adjusted") +
-  theme_pubr() +
+  theme_pubr(base_size = text.size) +
   theme(legend.position = "right",
         plot.caption.position = "plot",
         plot.caption = element_text(hjust = 0, size = 9)) +
@@ -609,14 +616,15 @@ col_ha2 <- HeatmapAnnotation(
   col = list(`Time Point` = tp_cols,
              Phosphorus   = p_cols),
   na_col = "transparent",
-  annotation_height = unit(4, "mm"),
+  simple_anno_size   = unit(3, "mm"), 
+  annotation_name_gp = gpar(fontsize = 7),
   show_legend = FALSE
 )
 
 edna_heatmap <- Heatmap(
   log10(edna.heatmap.df + 1e-6),
   bottom_annotation = col_ha2,
-  name = "log10(Mean abundance)",
+  name = "log10\n(Mean abundance)",
   col = col_fun,
   show_row_names = FALSE,
   cluster_columns = FALSE,
@@ -625,17 +633,20 @@ edna_heatmap <- Heatmap(
   column_gap = unit(1, "mm"),
   column_title = "Samples",
   column_title_side = "bottom",
-  column_names_rot = 0,
-  column_names_centered = TRUE,
+  column_title_gp = gpar(fontsize = 8),
+  column_names_gp = gpar(fontsize = 7),
+  column_names_rot = 45,                       
   row_title = "vOTUs",
-  row_title_rot = 90, 
+  row_title_rot = 90,
+  row_title_gp = gpar(fontsize = 8),
+  row_dend_width = unit(8, "mm"),
   cluster_rows = TRUE,
   show_heatmap_legend = TRUE,
   heatmap_legend_param = list(
-  legend_height = unit(60, "mm"),
-    at = c(-5, -3,0,2), # when not using custom legend labels, it already uses 2 as max
-    labels = c(-5,-3, 0, 2)
-  )
+    legend_height = unit(25, "mm"),
+    title_gp  = gpar(fontsize = 7, fontface = "bold"),
+    labels_gp = gpar(fontsize = 7),
+    at = c(-5, -3, 0, 2), labels = c(-5, -3, 0, 2))
 )
 
 ```
@@ -643,9 +654,6 @@ edna_heatmap <- Heatmap(
 # eDNA richness (Upset)
 
 ```{r}
-font.size=18
-text.size = 15
-
 edna.votu.table.sum <- edna.abundance %>%
   t() %>% 
   as.data.frame() %>% 
@@ -666,7 +674,9 @@ sets <- names(edna.votu.table.sum)
 # count vOTUs present in at least one time point (drops any all-FALSE rows)
 n_total <- sum(rowSums(edna.votu.table.sum[, sets]) > 0)
 
-edna.upset <- upset(edna.votu.table.sum, sets, width_ratio = 0.2, min_size = 5,
+edna.upset <- upset(edna.votu.table.sum, sets, width_ratio = 0.2, 
+                    # min_size = 5,
+                    n_intersections = 8,
   name = "Time Point",
   themes = upset_default_themes(text = element_text(size = text.size)),
   base_annotations = list(
@@ -677,7 +687,7 @@ edna.upset <- upset(edna.votu.table.sum, sets, width_ratio = 0.2, min_size = 5,
       )),
       text_colors = c(on_bar = 'black', on_background = 'black'),
       bar_number_threshold = 1,
-      text = list(size = text.size * 0.25, vjust = -0.1, angle = 0)
+      text = list(size = 2.2, vjust = -0.1, angle = 0)
     ) +
       ylab('# of vOTUs') +
       ylim(c(0, 5500)) +
@@ -693,13 +703,14 @@ edna.upset <- upset(edna.votu.table.sum, sets, width_ratio = 0.2, min_size = 5,
                 matrix=intersection_matrix(
                   geom=geom_point(
                     shape='circle filled',
-                    size=3,
-                    stroke=0.45
+                    size=1.6,
+                    stroke=0.3
                     )
                   ),
     set_sizes=(
-        upset_set_size()
-        + theme(axis.text.x=element_text(angle=45))
+        upset_set_size()+ 
+          scale_y_reverse(breaks = c(0, 5000)) +
+          theme(axis.text.x = element_text(angle = 0))
     )
     )
 ```
@@ -747,26 +758,26 @@ df_bar <- df_virome %>%
   distinct(timepoint, source_combo, vOTU) %>%
   count(timepoint, source_combo)
 
-bar_fig <- ggplot(df_bar,
-       aes(x = timepoint,
-           y = n,
-           fill = source_combo)) +
+bar_fig <- ggplot(df_bar, aes(x = timepoint, y = n, fill = source_combo)) +
   geom_col(width = 0.7) +
   scale_fill_manual(values = source_colors) +
-  labs(
-    y = "Number of virome-detected vOTUs",
-    x = "Time point (weeks)",
-    fill = "Mapped Reads Group"
-  ) +
-  theme_pubr()+
-  scale_y_continuous(expand = c(0, 0),
-                     limits = c(0, 15000),
-                         breaks = seq(0, 15000, by = 2500))+
-  theme(legend.position = "bottom")+
-  scale_x_discrete(expand = c(0.1, 0.1))+
-  guides(
-    fill = guide_legend(nrow = 2, byrow = TRUE)
-    )
+  labs(y = "Number of virome-detected vOTUs",
+       x = "Time point (weeks)",
+       fill = "Mapped Reads Group") +
+  theme_pubr(base_size = text.size) +
+  scale_y_continuous(expand = c(0, 0), limits = c(0, 15000),
+                     breaks = seq(0, 15000, 5000)) +
+  scale_x_discrete(expand = c(0.1, 0.1)) +
+  theme(legend.position       = "bottom",
+        legend.justification  = "left",
+        legend.location       = "plot",       # align to the figure edge, not the panel
+        legend.title.position = "top",        # title on its own line
+        legend.text  = element_text(size = 7),
+        legend.title = element_text(size = text.size),
+        legend.key.size = unit(3, "mm"),
+        legend.margin   = margin(0, 0, 0, 0),
+        plot.margin     = margin(t = 10, r = 4, b = 2, l = 2)) +
+  guides(fill = guide_legend(nrow = 2, byrow = TRUE))
 ``` 
 
 
@@ -774,22 +785,21 @@ bar_fig <- ggplot(df_bar,
 ```{r}
 ## Heatmap fonts to match the ggplot panels (run before building edna_heatmap)
 ComplexHeatmap::ht_opt(
-  heatmap_column_names_gp = gpar(fontsize = 14),
-  heatmap_row_title_gp    = gpar(fontsize = 15),
-  heatmap_column_title_gp = gpar(fontsize = 15),
-  legend_title_gp         = gpar(fontsize = 13, fontface = "bold"),
-  legend_labels_gp        = gpar(fontsize = 12)
+  heatmap_column_names_gp = gpar(fontsize = 8),
+  heatmap_row_title_gp    = gpar(fontsize = 8),
+  heatmap_column_title_gp = gpar(fontsize = 8),
+  legend_title_gp         = gpar(fontsize = 8, fontface = "bold"),
+  legend_labels_gp        = gpar(fontsize = 7)
 )
 # In HeatmapAnnotation(col_ha2), also add: annotation_name_gp = gpar(fontsize = 14)
 
 ## Figure dimensions, so the heatmap is drawn at its final size
-fig.w <- 15.1; fig.h <- 9.5
-right.w <- fig.w * 1    / (0.75 + 1)     # right column share of the width ≈ 8.6 in
-ht.h    <- fig.h * 1.1  / (1.1 + 0.65)   # heatmap share of the right column ≈ 5.7 in
+fig.w <- 7.2; fig.h <- 6.5
+right.w <- fig.w * 1   / (0.75 + 1)
+ht.h    <- fig.h * 1.1 / (1.1 + 0.65)
 
 ht_grob  <- grid::grid.grabExpr(ComplexHeatmap::draw(edna_heatmap),
-                                wrap.grobs = TRUE,          # <- the fix
-                                width = right.w, height = ht.h)
+                                wrap.grobs = TRUE, width = right.w, height = ht.h)
 ht_as_gg <- ggplotify::as.ggplot(ht_grob)
 
 ## Panel A: move the legend into the empty upper-right area, so it can't be read as D's
@@ -800,7 +810,7 @@ panel.A <- conc.fig.norm.edna.trt +
         # legend.justification   = c(1, 1),
         legend.background      = element_blank())
 
-lab.font <- list(size = 20, face = "bold")
+lab.font <- list(size = label.size, face = "bold")
 
 left.pan <- ggarrange(panel.A, bar_fig,
                       ncol = 1,
@@ -817,7 +827,7 @@ final.fig <- ggarrange(left.pan, right.fig,
                        ncol = 2,
                        widths = c(0.75, 1))
 
-ggsave("../figures/figure3.png", final.fig, width = fig.w, height = fig.h, dpi = 300)
-ggsave("../figures/figure3.svg", final.fig, width = fig.w, height = fig.h)   # svg ignores dpi
+ggsave("../figures/figure3.pdf", final.fig, width = fig.w, height = fig.h)
+ggsave("../figures/figure3.png", final.fig, width = fig.w, height = fig.h, dpi = 600)
 ```
 
